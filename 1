@@ -1,0 +1,735 @@
+  local fenv = getfenv()
+    local _call3 = game:GetService('Players')
+    local _call5 = game:GetService('HttpService')
+    local _call7 = game:GetService('RunService')
+    local _call9 = game:GetService('UserInputService')
+    local _call11 = game:GetService('ReplicatedStorage')
+    local _call13 = game:GetService('TeleportService')
+    local _call15 = game:GetService('VirtualInputManager')
+    local _LocalPlayer16 = _call3.LocalPlayer
+    local _20 = loadstring(game:HttpGet('https://raw.githubusercontent.com/deividcomsono/Obsidian/main/Library.lua'))()
+    local _24 = loadstring(game:HttpGet('https://raw.githubusercontent.com/deividcomsono/Obsidian/main/addons/ThemeManager.lua'))()
+    local _28 = loadstring(game:HttpGet('https://raw.githubusercontent.com/deividcomsono/Obsidian/main/addons/SaveManager.lua'))()
+    local _Options29 = _20.Options
+    local _ = _20.Toggles
+    local _call32 = _20:CreateWindow({
+        NotifySide = 'Right',
+        ShowCustomCursor = false,
+        Title = 'Keemo Hub',
+        Footer = 'by keemo',
+    })
+    local _call34 = _call32:AddTab('Main', 'house')
+    local _call36 = _call32:AddTab('Player', 'user')
+    local _call38 = _call32:AddTab('Misc', 'settings')
+    local _call40 = _call32:AddTab('UI Settings', 'monitor')
+
+    local courtFolder = workspace:FindFirstChild('Game') and workspace.Game:FindFirstChild('Courts')
+
+    local _call46 = _call34:AddLeftGroupbox('Auto Shooting', 'target')
+    local _call48 = _call34:AddRightGroupbox('Auto Guard', 'shield')
+    local _call50 = _call34:AddLeftGroupbox('Auto Rebound & Steal', 'backpack')
+    local _call52 = _call34:AddRightGroupbox('Post Aimbot', 'rotate-cw')
+    local _call54 = _call34:AddLeftGroupbox('Follow Ball Carrier', 'users')
+    local _call56 = _call34:AddLeftGroupbox('Reach')
+    local _call58 = _call34:AddRightGroupbox('Ball Magnet')
+    local _call60 = _call36:AddLeftGroupbox('Speed Boost', 'zap')
+    local _call62 = _call38:AddLeftGroupbox('Visuals', 'eye')
+    local _call64 = _call38:AddRightGroupbox('Animation Changer', 'play')
+    local _call66 = _call38:AddLeftGroupbox('Teleporter', 'move')
+    local _call68 = _call40:AddLeftGroupbox('Menu', 'wrench')
+    local _call73 = _LocalPlayer16:WaitForChild('PlayerGui'):WaitForChild('Visual'):WaitForChild('Shooting')
+    local _Shoot79 = _call11:WaitForChild('Packages'):WaitForChild('Knit'):WaitForChild('Services'):WaitForChild('ControlService'):WaitForChild('RE'):WaitForChild('Shoot')
+
+    local connChildAdded
+    local connChildRemoved
+    local connRenderStepped
+    local connHeartbeat
+    local connInputBegan
+    local connInputEnded
+    local connAutoShootVisible
+    local connPostAimbot
+    local connFollowBallCarrier
+    local connSpeedConnection
+    local connAnim1
+    local connAnim2
+    local connCharAdded1
+    local connCharAdded2
+
+    local speedAmount = 16
+    local followOffset = -10
+    local teleportPlaces = {}
+
+    connChildAdded = workspace.ChildAdded:Connect(function(_83)
+        local _ = _83.Name
+    end)
+    connChildRemoved = workspace.ChildRemoved:Connect(function(_88)
+        local _ = _88.Name
+    end)
+
+    for _92, _92_2 in ipairs(workspace:GetChildren()) do
+        local _ = _92_2.Name
+    end
+
+    connRenderStepped = _call7.RenderStepped:Connect(function() end)
+
+    connHeartbeat = _call7.Heartbeat:Connect(function() end)
+
+    connInputBegan = _call9.InputBegan:Connect(function() end)
+    connInputEnded = _call9.InputEnded:Connect(function(_109)
+        local _ = _109.KeyCode == Enum.KeyCode.G
+        local _ = _109.KeyCode == Enum.KeyCode.P
+    end)
+
+    _call11:WaitForChild('Assets', 5):WaitForChild('Animations_R15', 5)
+
+    _call46:AddToggle('AutoShoot', {
+        Callback = function(enabled)
+            if connAutoShootVisible then
+                connAutoShootVisible:Disconnect()
+                connAutoShootVisible = nil
+            end
+
+            if enabled then
+                connAutoShootVisible = _call73:GetPropertyChangedSignal('Visible'):Connect(function()
+                    if _call73.Visible then
+                        task.wait(0.25)
+                        _Shoot79:FireServer(0.8)
+                    end
+                end)
+            end
+        end,
+        Text = 'Auto Time',
+        Default = false,
+        Tooltip = 'Automatically shoots with perfect timing',
+    })
+    _call46:AddSlider('ShootTiming', {
+        Min = 50,
+        Default = 80,
+        Tooltip = '80 = Mediocre | 90 = Good | 95 = Great | 100 = Perfect',
+        Max = 100,
+        Text = 'Shot Timing',
+        Callback = function(value)
+            local _ = value / 100
+        end,
+        Rounding = 0,
+    })
+    _call46:AddLabel('80 = Mediocre | 90 = Good | 95 = Great | 100 = Perfect', true)
+    _call48:AddToggle('AutoGuard', {
+        Callback = function() end,
+        Text = 'Auto Guard (Hold G)',
+        Default = false,
+        Tooltip = 'Hold G to activate after enabling',
+    })
+    _call48:AddSlider('GuardDistance', {
+        Min = 3,
+        Default = 8,
+        Tooltip = 'Distance at which steal attempt fires',
+        Max = 15,
+        Text = 'Steal Range',
+        Callback = function() end,
+        Rounding = 0,
+    })
+    _call48:AddSlider('PredictionTime', {
+        Min = 0,
+        Default = 3,
+        Tooltip = 'How far ahead to predict movement (x0.1s)',
+        Max = 8,
+        Text = 'Prediction Lookahead',
+        Callback = function(value)
+            local _ = value / 10
+        end,
+        Rounding = 0,
+    })
+    _call48:AddLabel('Hold G to activate\nAuto fires steal when in range', true)
+
+    local _call152 = _call50:AddToggle('ReboundAutoSteal', {
+        Callback = function() end,
+        Text = 'Auto Rebound & Steal',
+        Default = false,
+        Tooltip = 'Teleports you to the basketball',
+    })
+
+    _call152:AddKeyPicker('ReboundAutoStealKey', {
+        Default = 'T',
+        Text = 'Auto Rebound & Steal Key',
+        SyncToggleState = true,
+        Callback = function() end,
+        Mode = 'Toggle',
+    })
+    _call50:AddSlider('OffsetDistance', {
+        Min = 0,
+        Default = 0,
+        Tooltip = 'How far ahead of the ball to teleport',
+        Max = 6,
+        Text = 'Rebound Offset Distance',
+        Callback = function() end,
+        Rounding = 1,
+    })
+
+    local _call161 = _call52:AddToggle('PostAimbot', {
+        Callback = function() end,
+        Text = 'Post Aimbot (Hold P)',
+        Default = false,
+        Tooltip = 'Face opponents when posting up, detects ball hand',
+    })
+
+    _call161:AddKeyPicker('PostAimbotKey', {
+        Default = 'P',
+        Text = 'Post Aimbot Key',
+        SyncToggleState = false,
+        Callback = function(holding)
+            if connPostAimbot then
+                connPostAimbot:Disconnect()
+                connPostAimbot = nil
+            end
+
+            if holding then
+                connPostAimbot = _call7.Heartbeat:Connect(function()
+                    if not _LocalPlayer16.Character then
+                        return
+                    end
+
+                    for _, player in pairs(_call3:GetPlayers()) do
+                        if player ~= _LocalPlayer16 then
+                            local otherCharacter = player.Character
+                            if otherCharacter then
+                                otherCharacter:FindFirstChild('HumanoidRootPart')
+                            end
+                        end
+                    end
+                end)
+            end
+        end,
+        Mode = 'Hold',
+    })
+    _call52:AddSlider('PostActivationDistance', {
+        Min = 5,
+        Default = 10,
+        Tooltip = 'Max distance to detect opponents',
+        Max = 20,
+        Text = 'Activation Distance',
+        Callback = function() end,
+        Rounding = 0,
+    })
+    _call52:AddLabel('Detects which hand has the ball\nand posts accordingly', true)
+
+    local _call196 = _call54:AddToggle('FollowBallCarrier', {
+        Callback = function(enabled)
+            if connFollowBallCarrier then
+                connFollowBallCarrier:Disconnect()
+                connFollowBallCarrier = nil
+            end
+
+            if enabled then
+                connFollowBallCarrier = _call7.Heartbeat:Connect(function()
+                    local char = _LocalPlayer16.Character
+                    local hrp = char and char:FindFirstChild('HumanoidRootPart')
+                    if not hrp then
+                        return
+                    end
+
+                    for _, model in pairs(workspace:GetChildren()) do
+                        if model:IsA('Model') and model ~= char then
+                            local ball = model:FindFirstChild('Basketball')
+                            local otherHrp = model:FindFirstChild('HumanoidRootPart')
+                            if ball and otherHrp then
+                                local dist = (otherHrp.Position - hrp.Position).Magnitude
+                                if dist < 50 then
+                                    hrp.CFrame = otherHrp.CFrame * CFrame.new(0, 0, followOffset)
+                                end
+                            end
+                        end
+                    end
+                end)
+            end
+        end,
+        Text = 'Follow Ball Carrier',
+        Default = false,
+        Tooltip = 'Teleports you to whoever has the ball',
+    })
+
+    _call196:AddKeyPicker('FollowBallCarrierKey', {
+        Default = 'H',
+        Text = 'Follow Ball Carrier Key',
+        SyncToggleState = true,
+        Callback = function() end,
+        Mode = 'Toggle',
+    })
+    _call54:AddSlider('FollowOffset', {
+        Min = -10,
+        Default = -10,
+        Tooltip = 'Distance offset behind ball carrier',
+        Max = 10,
+        Text = 'Follow Offset',
+        Callback = function(value)
+            followOffset = value
+        end,
+        Rounding = 0,
+    })
+    _call56:AddToggle('StealReach', {
+        Callback = function()
+            local _Character233 = _LocalPlayer16.Character
+            local _call235 = _Character233 and _Character233:FindFirstChild('Right Arm')
+            local _call237 = _Character233 and _Character233:FindFirstChild('Left Arm')
+            if _call235 then
+                local _Size238 = _call235.Size
+                _call235.Size = _Size238 * 1.5
+                _call235.Transparency = 1
+                _call235.CanCollide = false
+                _call235.Massless = true
+            end
+            if _call237 then
+                local _Size240 = _call237.Size
+                _call237.Size = _Size240 * 1.5
+                _call237.Transparency = 1
+                _call237.CanCollide = false
+                _call237.Massless = true
+            end
+        end,
+        Text = 'Steal Reach',
+        Default = false,
+        Tooltip = 'Extends arm hitboxes for steals',
+    })
+    _call56:AddSlider('StealReachMultiplier', {
+        Min = 1,
+        Default = 1.5,
+        Tooltip = 'How far reach extends',
+        Max = 20,
+        Text = 'Reach Multiplier',
+        Callback = function(value)
+            local _Character245 = _LocalPlayer16.Character
+            local _call247 = _Character245 and _Character245:FindFirstChild('Right Arm')
+            local _call249 = _Character245 and _Character245:FindFirstChild('Left Arm')
+            if _call247 then
+                _call247.Size = _call247.Size * value
+                _call247.Transparency = 1
+                _call247.CanCollide = false
+                _call247.Massless = true
+            end
+            if _call249 then
+                _call249.Size = _call249.Size * value
+                _call249.Transparency = 1
+                _call249.CanCollide = false
+                _call249.Massless = true
+            end
+        end,
+        Rounding = 1,
+    })
+
+    local _call253 = _call58:AddToggle('BallMagnet', {
+        Callback = function() end,
+        Text = 'Ball Magnet',
+        Default = false,
+        Tooltip = 'Pulls the basketball to you',
+    })
+
+    _call253:AddKeyPicker('BallMagnetKey', {
+        Default = 'M',
+        Text = 'Ball Magnet Key',
+        SyncToggleState = true,
+        Callback = function() end,
+        Mode = 'Toggle',
+    })
+    _call58:AddSlider('BallMagnetDistance', {
+        Min = 10,
+        Default = 30,
+        Tooltip = 'Max distance to pull ball from',
+        Max = 85,
+        Text = 'Magnet Distance',
+        Callback = function() end,
+        Rounding = 0,
+    })
+    _call60:AddToggle('SpeedBoost', {
+        Callback = function(enabled)
+            if connSpeedConnection then
+                connSpeedConnection:Disconnect()
+                connSpeedConnection = nil
+            end
+
+            if enabled then
+                connSpeedConnection = _call7.RenderStepped:Connect(function(dt)
+                    local _Character268 = _LocalPlayer16.Character
+                    local hrp = _Character268 and _Character268:FindFirstChild('HumanoidRootPart')
+                    local humanoid = _Character268 and _Character268:FindFirstChildOfClass('Humanoid')
+                    if hrp and humanoid then
+                        hrp.CFrame = hrp.CFrame + hrp.CFrame.LookVector * speedAmount * dt
+                    end
+                end)
+            end
+        end,
+        Text = 'Speed Boost',
+        Default = false,
+        Tooltip = 'CFrame speed boost',
+    })
+    _call60:AddSlider('SpeedAmount', {
+        Min = 16,
+        Default = 16,
+        Tooltip = 'Speed boost amount',
+        Max = 23,
+        Text = 'Speed Amount',
+        Callback = function(value)
+            speedAmount = value
+        end,
+        Rounding = 1,
+    })
+    _call62:AddToggle('ShowBG', {
+        Callback = function()
+            for _, model in pairs(workspace:GetChildren()) do
+                if model:IsA('Model') then
+                    local hrp = model:FindFirstChild('HumanoidRootPart')
+                    if hrp then
+                        for _, desc in ipairs(hrp:GetDescendants()) do
+                            local _ = desc.Name
+                        end
+                    end
+                end
+            end
+        end,
+        Text = 'Show BodyGyro',
+        Default = false,
+        Tooltip = 'Shows BodyGyro for all players',
+    })
+    _call64:AddToggle('AnimationSpoof', {
+        Callback = function()
+            local _call310 = _LocalPlayer16.Character and _LocalPlayer16.Character:FindFirstChildOfClass('Humanoid')
+            if not _call310 then
+                return
+            end
+
+            local animator = _call310:FindFirstChildOfClass('Animator')
+            if animator then
+                if connAnim1 then
+                    connAnim1:Disconnect()
+                    connAnim1 = nil
+                end
+                if connAnim2 then
+                    connAnim2:Disconnect()
+                    connAnim2 = nil
+                end
+
+                connAnim1 = animator.AnimationPlayed:Connect(function(track)
+                    if track and track.Animation then
+                        local _ = track.Animation.Name
+                    end
+                end)
+
+                connAnim2 = animator.AnimationPlayed:Connect(function(track)
+                    if track and track.Animation then
+                        local _ = track.Animation.Name
+                    end
+                end)
+            end
+
+            connCharAdded1 = _LocalPlayer16.CharacterAdded:Connect(function(char)
+                local humanoid = char:WaitForChild('Humanoid')
+                local animator2 = humanoid:FindFirstChildOfClass('Animator')
+                if animator2 then
+                    if connAnim1 then
+                        connAnim1:Disconnect()
+                        connAnim1 = nil
+                    end
+                    connAnim1 = animator2.AnimationPlayed:Connect(function(track)
+                        if track and track.Animation then
+                            local _ = track.Animation.Name
+                        end
+                    end)
+                end
+            end)
+
+            connCharAdded2 = _LocalPlayer16.CharacterAdded:Connect(function(char)
+                local humanoid = char:WaitForChild('Humanoid')
+                local animator2 = humanoid:FindFirstChildOfClass('Animator')
+                if animator2 then
+                    if connAnim2 then
+                        connAnim2:Disconnect()
+                        connAnim2 = nil
+                    end
+                    connAnim2 = animator2.AnimationPlayed:Connect(function(track)
+                        if track and track.Animation then
+                            local _ = track.Animation.Name
+                        end
+                    end)
+                end
+            end)
+        end,
+        Text = 'Animation Changer',
+        Default = false,
+        Tooltip = 'Change dunk and emote animations',
+    })
+    _call64:AddDropdown('DunkSpoof', {
+        Values = {
+            [1] = 'Default',
+            [2] = 'Testing',
+            [3] = 'Testing2',
+            [4] = 'Reverse',
+            [5] = '360',
+            [6] = 'Testing3',
+            [7] = 'Tomahawk',
+            [8] = 'Windmill',
+        },
+        Text = 'Dunk Animation',
+        Multi = false,
+        Callback = function() end,
+        Default = 1,
+    })
+    _call64:AddDropdown('EmoteSpoof', {
+        Values = {
+            [1] = 'Dance_Backflip',
+            [2] = 'Dance_Bat',
+            [3] = 'Dance_Bow',
+            [4] = 'Dance_Dab',
+            [5] = 'Dance_Drake',
+            [6] = 'Dance_Facepalm',
+            [7] = 'Dance_Flex',
+            [8] = 'Dance_Fresh',
+            [9] = 'Dance_Griddy',
+            [10] = 'Dance_Hype',
+            [11] = 'Dance_L',
+            [12] = 'Dance_Spongebob',
+            [13] = 'Dance_Sturdy',
+            [14] = 'Dance_TakeFlight',
+            [15] = 'Dance_Taunt',
+            [16] = 'Dance_Twist',
+            [17] = 'Default',
+        },
+        Text = 'Emote Animation',
+        Multi = false,
+        Callback = function() end,
+        Default = 1,
+    })
+
+    local _ = fenv.syn
+    local _call367 = _call66:AddDropdown('TeleportPlace', {
+        Values = {
+            [1] = 'Loading...',
+        },
+        Tooltip = 'Choose a place to teleport to',
+        Multi = false,
+        Text = 'Select Place',
+        Default = 1,
+    })
+
+    task.spawn(function()
+        local _call374 = http.request({
+            Url = 'https://develop.roblox.com/v1/universes/' .. game.GameId .. '/places?limit=100',
+            Method = 'GET',
+            Headers = {
+                ['User-Agent'] = 'Roblox/WinInet',
+                ['Content-Type'] = 'application/json',
+            },
+        })
+        local _call378 = _call5:JSONDecode(_call374.Body)
+        local _ = _call378.data
+
+        for _, placeData in ipairs(_call378.data or {}) do
+            local label = placeData.name or 'Unknown'
+            if placeData.isRootPlace then
+                label = label .. ' (Root)'
+            end
+            teleportPlaces[#teleportPlaces + 1] = {
+                label = label,
+                id = placeData.id,
+            }
+        end
+
+        if #teleportPlaces > 0 then
+            local values = {}
+            for _, entry in ipairs(teleportPlaces) do
+                values[#values + 1] = entry.label
+            end
+            _call367:SetValues(values)
+            _call367:SetValue(values[1])
+        end
+    end)
+    _call66:AddButton({
+        Text = 'Teleport',
+        Func = function()
+            local selected = _Options29.TeleportPlace.Value
+            for _, entry in ipairs(teleportPlaces) do
+                if entry.label == selected then
+                    _call13:Teleport(entry.id, _LocalPlayer16)
+                    return
+                end
+            end
+        end,
+        Tooltip = 'Teleport to selected place',
+    })
+    _call66:AddButton({
+        Text = 'Rejoin Current Server',
+        Func = function()
+            _20:Notify({
+                Time = 3,
+                Title = 'Rejoining',
+                Description = 'Rejoining current server...',
+            })
+            _call13:TeleportToPlaceInstance(game.PlaceId, game.JobId, _LocalPlayer16)
+        end,
+        Tooltip = 'Rejoin your current server',
+    })
+    _call66:AddButton({
+        Text = 'Server Hop',
+        Func = function()
+            _20:Notify({
+                Time = 3,
+                Title = 'Server Hopping',
+                Description = 'Finding best server...',
+            })
+
+            local function fetchServerPage(cursor)
+                local url = 'https://games.roblox.com/v1/games/' .. game.PlaceId .. '/servers/Public?sortOrder=Asc&limit=100'
+                if cursor and cursor ~= '' then
+                    url = url .. '&cursor=' .. cursor
+                end
+                return _call5:JSONDecode(game:HttpGet(url))
+            end
+
+            local function findServer(cursor)
+                local page = fetchServerPage(cursor)
+                if not page or not page.data then
+                    return nil
+                end
+
+                for _, server in ipairs(page.data) do
+                    if server.playing < server.maxPlayers and server.id ~= game.JobId then
+                        return server.id
+                    end
+                end
+
+                if page.nextPageCursor then
+                    return findServer(page.nextPageCursor)
+                end
+                return nil
+            end
+
+            local targetServer = findServer()
+            if targetServer then
+                _call13:TeleportToPlaceInstance(game.PlaceId, targetServer, _LocalPlayer16)
+            else
+                _20:Notify({
+                    Time = 3,
+                    Title = 'Server Hop',
+                    Description = 'No suitable server found',
+                })
+            end
+        end,
+        Tooltip = 'Join server with fewest players',
+    })
+    _call68:AddToggle('KeybindMenuOpen', {
+        Text = 'Open Keybind Menu',
+        Default = _20.KeybindFrame.Visible,
+        Callback = function(value)
+            local _KeybindFrame519 = _20.KeybindFrame
+            _KeybindFrame519.Visible = value
+        end,
+    })
+    _call68:AddToggle('ShowCustomCursor', {
+        Text = 'Custom Cursor',
+        Default = false,
+        Callback = function(value)
+            _20.ShowCustomCursor = value
+        end,
+    })
+    _call68:AddDropdown('NotificationSide', {
+        Callback = function(value)
+            _20:SetNotifySide(value)
+        end,
+        Text = 'Notification Side',
+        Values = {
+            [1] = 'Left',
+            [2] = 'Right',
+        },
+        Default = 'Right',
+    })
+    _call68:AddDropdown('DPIDropdown', {
+        Callback = function(value)
+            local clean = tostring(value):gsub('%%', '')
+            local scale = tonumber(clean) or 100
+            _20:SetDPIScale(scale / 100)
+        end,
+        Text = 'DPI Scale',
+        Values = {
+            [1] = '50%',
+            [2] = '75%',
+            [3] = '100%',
+            [4] = '125%',
+            [5] = '150%',
+            [6] = '175%',
+            [7] = '200%',
+        },
+        Default = '100%',
+    })
+    _call68:AddDivider()
+    _call68:AddLabel('Menu bind'):AddKeyPicker('MenuKeybind', {
+        NoUI = true,
+        Default = 'LeftControl',
+        Text = 'Menu keybind',
+    })
+    _call68:AddButton('Unload', function()
+        _20:Unload()
+    end)
+
+    _20.ToggleKeybind = _Options29.MenuKeybind
+
+    _call68:AddDivider()
+    _call68:AddLabel('ThemeManager', true)
+    _call68:AddLabel('SaveManager', true)
+    _24:SetLibrary(_20)
+    _28:SetLibrary(_20)
+    _28:IgnoreThemeSettings()
+    _28:SetIgnoreIndexes({
+        [1] = 'MenuKeybind',
+    })
+    _24:SetFolder('KeemoHub')
+    _28:SetFolder('KeemoHub/configs')
+    _28:BuildConfigSection(_call40)
+    _24:ApplyToTab(_call40)
+    _28:LoadAutoloadConfig()
+    _20:OnUnload(function()
+        _20.Unloaded = true
+
+        if connChildAdded then
+            connChildAdded:Disconnect()
+        end
+        if connChildRemoved then
+            connChildRemoved:Disconnect()
+        end
+        if connRenderStepped then
+            connRenderStepped:Disconnect()
+        end
+        if connHeartbeat then
+            connHeartbeat:Disconnect()
+        end
+        if connInputBegan then
+            connInputBegan:Disconnect()
+        end
+        if connInputEnded then
+            connInputEnded:Disconnect()
+        end
+        if connAutoShootVisible then
+            connAutoShootVisible:Disconnect()
+        end
+        if connPostAimbot then
+            connPostAimbot:Disconnect()
+        end
+        if connFollowBallCarrier then
+            connFollowBallCarrier:Disconnect()
+        end
+        if connSpeedConnection then
+            connSpeedConnection:Disconnect()
+        end
+        if connAnim1 then
+            connAnim1:Disconnect()
+        end
+        if connAnim2 then
+            connAnim2:Disconnect()
+        end
+        if connCharAdded1 then
+            connCharAdded1:Disconnect()
+        end
+        if connCharAdded2 then
+            connCharAdded2:Disconnect()
+        end
+
+        _call15:SendKeyEvent(false, Enum.KeyCode.F, false, game)
+    end)
+end
